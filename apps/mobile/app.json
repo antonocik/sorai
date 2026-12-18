@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Sorai",
+    "slug": "sorai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "sorai",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "backgroundColor": "#07070a",
+    "splash": {
+      "backgroundColor": "#07070a",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.sorai.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Sorai membutuhkan akses galeri untuk mengunggah foto dan video.",
+        "NSCameraUsageDescription": "Sorai membutuhkan akses kamera untuk merekam video dan siaran langsung.",
+        "NSMicrophoneUsageDescription": "Sorai membutuhkan mikrofon untuk siaran langsung."
+      }
+    },
+    "android": {
+      "package": "dev.sorai.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#07070a"
+      },
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sorai membutuhkan akses galeri untuk mengunggah foto dan video."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": "http://localhost:4000"
+    }
+  }
+}
