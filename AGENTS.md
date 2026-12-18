@@ -50,3 +50,13 @@ npm run stack:up                             # full docker stack (api, worker, w
 ## Demo accounts
 
 `rina@sorai.dev` (creator), `bagas@sorai.dev` (filmmaker), `andi@sorai.dev` (viewer), `admin@sorai.dev` — password `Password123!`.
+
+## GitHub Pages demo (static)
+
+- Live at https://antonocik.github.io/sorai/; deployed by `.github/workflows/pages.yml` on every push to `main`.
+- Build flags: `GITHUB_PAGES=true` (→ `output: 'export'`, `trailingSlash`), `NEXT_PUBLIC_BASE_PATH=/sorai`, `NEXT_PUBLIC_DEMO_MODE=true`.
+- Pages serves static files only — no API/DB/Redis/MinIO/MediaMTX. `apps/web/src/lib/demo.ts` replaces HTTP with fixtures and stubs sockets; writes live in memory.
+- Detail routes are query-param based (`/p?id=`, `/u?username=`, `/live/watch?id=`) because dynamic segments cannot be exported. Use helpers in `src/lib/routes.ts`, never hardcode `/p/${id}` links.
+- Demo media lives in `apps/web/public/demo` (gradients + 8s HLS). `public` is excluded in `apps/web/tsconfig.json` because `seg0.ts` looks like a TS file.
+- The `github-pages` environment only allows deployments from branches listed in its deployment branch policies (main and feat/sorai-platform).
+- To use the real API instead, host `apps/api` publicly, set `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL` in the workflow and `NEXT_PUBLIC_DEMO_MODE=false`.
