@@ -1,0 +1,41 @@
+# MediaMTX — RTMP ingest -> HLS playback for Sorai Live.
+logLevel: info
+logDestinations: [stdout]
+
+api: yes
+apiAddress: :9997
+
+metrics: no
+pprof: no
+
+rtmp: yes
+rtmpAddress: :1935
+rtmpEncryption: 'no'
+
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ['*']
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsAlwaysRemux: no
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ['*']
+webrtcAdditionalHosts: [localhost, 127.0.0.1]
+
+srt: no
+
+# Every stream path must be authorized by the Sorai API. The path name is the
+# creator's stream key; the API returns 200 only for valid stream keys.
+authMethod: http
+authHTTPAddress: http://host.docker.internal:4000/api/v1/live/mediamtx/auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+paths:
+  all_others:

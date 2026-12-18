@@ -1,0 +1,49 @@
+{
+  "name": "sorai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sorai \u2014 self-hosted hybrid social media ecosystem (microblog, visual gallery, video, live streaming, creator monetization, DM)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "db:generate": "npm run db:generate -w @sorai/api",
+    "db:migrate": "npm run db:migrate -w @sorai/api",
+    "db:push": "npm run db:push -w @sorai/api",
+    "db:seed": "npm run db:seed -w @sorai/api",
+    "db:studio": "npm run db:studio -w @sorai/api",
+    "infra:up": "docker compose up -d postgres redis minio minio-init mediamtx",
+    "infra:down": "docker compose down",
+    "stack:up": "docker compose up -d --build",
+    "stack:down": "docker compose down -v",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "mobile": "npm run start -w @sorai/mobile",
+    "mobile:android": "npm run android -w @sorai/mobile",
+    "mobile:ios": "npm run ios -w @sorai/mobile",
+    "smoke": "tsx scripts/smoke.ts",
+    "stack:logs": "docker compose logs -f api worker web",
+    "db:reset": "npm run db:push && npm run db:seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.11.17",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "msgpackr-extract@3.0.7": true
+  },
+  "packageManager": "npm@12.2.2"
+}

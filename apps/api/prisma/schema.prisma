@@ -1,0 +1,669 @@
+// Sorai — self-hosted hybrid social platform
+// PostgreSQL + Prisma. All monetary amounts are stored as BigInt in the
+// smallest currency unit (IDR: rupiah, USD: cents).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  USER
+  CREATOR
+  ADMIN
+}
+
+enum PostType {
+  TEXT
+  IMAGE
+  SHORT_VIDEO
+  LONG_VIDEO
+  LIVE_STREAM
+}
+
+enum PostVisibility {
+  PUBLIC
+  FOLLOWERS
+  SUBSCRIBERS
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum MediaStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum LiveStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  POST_SHARE
+  SYSTEM
+}
+
+enum TxType {
+  TOPUP
+  TIP
+  SUBSCRIPTION
+  PAYOUT
+  EARNING
+  REFUND
+}
+
+enum TxStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  MIDTRANS
+  XENDIT
+  STRIPE
+  INTERNAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  PAST_DUE
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum NotificationType {
+  LIKE
+  COMMENT
+  FOLLOW
+  MENTION
+  REPOST
+  TIP
+  SUBSCRIPTION
+  LIVE
+  PAYOUT
+  SYSTEM
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  username        String    @unique @db.VarChar(30)
+  passwordHash    String
+  role            Role      @default(USER)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile       Profile?
+  sessions      Session[]
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  following     Follow[]                  @relation("Follower")
+  followers     Follow[]                  @relation("Following")
+  media         MediaAsset[]
+  liveStreams   LiveStream[]
+  liveMessages  LiveChatMessage[]
+  conversations Conversation[]            @relation("ConversationCreator")
+  participants  ConversationParticipant[]
+  messages      Message[]
+  wallet        Wallet?
+  transactions  Transaction[]
+  tiers         SubscriptionTier[]
+  subscriptions UserSubscription[]
+  tipsSent      Tip[]                     @relation("TipSender")
+  tipsReceived  Tip[]                     @relation("TipReceiver")
+  pollVotes     PollVote[]
+  notifications Notification[]            @relation("NotificationRecipient")
+  actedOn       Notification[]            @relation("NotificationActor")
+  payouts       PayoutRequest[]
+
+  @@index([createdAt])
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  displayName    String   @db.VarChar(60)
+  bio            String?  @db.VarChar(300)
+  avatarUrl      String?
+  bannerUrl      String?
+  website        String?
+  location       String?
+  isVerified     Boolean  @default(false)
+  isCreator      Boolean  @default(false)
+  followerCount  Int      @default(0)
+  followingCount Int      @default(0)
+  postCount      Int      @default(0)
+  totalEarnings  BigInt   @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  device           String?
+  ipAddress        String?
+  userAgent        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  lastUsedAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId, createdAt])
+}
+
+// ───────────────────────────── Content ─────────────────────────────
+
+model Post {
+  id          String         @id @default(cuid())
+  authorId    String
+  type        PostType       @default(TEXT)
+  visibility  PostVisibility @default(PUBLIC)
+  content     String?        @db.VarChar(5000)
+  title       String?        @db.VarChar(140)
+  description String?        @db.Text
+
+  replyToId  String?
+  quoteOfId  String?
+  repostOfId String?
+
+  isPremium Boolean @default(false)
+  isPinned  Boolean @default(false)
+
+  likeCount     Int    @default(0)
+  commentCount  Int    @default(0)
+  repostCount   Int    @default(0)
+  bookmarkCount Int    @default(0)
+  viewCount     Int    @default(0)
+  tipTotal      BigInt @default(0)
+  score         Float  @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  author     User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media      MediaAsset[]
+  poll       Poll?
+  liveStream LiveStream?
+  replyTo    Post?         @relation("Thread", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies    Post[]        @relation("Thread")
+  quoteOf    Post?         @relation("Quote", fields: [quoteOfId], references: [id], onDelete: SetNull)
+  quotes     Post[]        @relation("Quote")
+  repostOf   Post?         @relation("Repost", fields: [repostOfId], references: [id], onDelete: Cascade)
+  reposts    Post[]        @relation("Repost")
+  comments   Comment[]
+  likes      Like[]
+  bookmarks  Bookmark[]
+  hashtags   PostHashtag[]
+  tips       Tip[]
+
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+  @@index([score])
+  @@index([type, createdAt])
+  @@index([replyToId])
+}
+
+model MediaAsset {
+  id           String      @id @default(cuid())
+  ownerId      String
+  postId       String?
+  kind         MediaKind
+  status       MediaStatus @default(PENDING)
+  storageKey   String
+  bucket       String
+  url          String?
+  thumbnailUrl String?
+  mimeType     String
+  sizeBytes    BigInt      @default(0)
+  width        Int?
+  height       Int?
+  durationSec  Float?
+  hlsMasterUrl String?
+  position     Int         @default(0)
+  error        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  owner      User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  post       Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  renditions VideoRendition[]
+  messages   Message[]
+
+  @@index([ownerId, createdAt])
+  @@index([postId])
+  @@index([status])
+}
+
+model VideoRendition {
+  id           String   @id @default(cuid())
+  mediaAssetId String
+  resolution   String
+  width        Int
+  height       Int
+  bitrateKbps  Int
+  playlistUrl  String
+  sizeBytes    BigInt   @default(0)
+  createdAt    DateTime @default(now())
+
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaAssetId, resolution])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  content   String    @db.VarChar(1000)
+  likeCount Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentThread")
+  likes   Like[]
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String?
+  commentId String?
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post    Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+  @@index([postId])
+  @@index([commentId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt])
+}
+
+model Poll {
+  id         String    @id @default(cuid())
+  postId     String    @unique
+  question   String    @db.VarChar(200)
+  totalVotes Int       @default(0)
+  endsAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  post    Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id        String @id @default(cuid())
+  pollId    String
+  label     String @db.VarChar(80)
+  position  Int    @default(0)
+  voteCount Int    @default(0)
+
+  poll  Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes PollVote[]
+
+  @@index([pollId])
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model Hashtag {
+  id         String   @id @default(cuid())
+  tag        String   @unique @db.VarChar(80)
+  postCount  Int      @default(0)
+  trendScore Float    @default(0)
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  posts PostHashtag[]
+
+  @@index([trendScore])
+}
+
+model PostHashtag {
+  postId    String
+  hashtagId String
+
+  post    Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, hashtagId])
+  @@index([hashtagId])
+}
+
+// ───────────────────────────── Live ─────────────────────────────
+
+model LiveStream {
+  id              String     @id @default(cuid())
+  hostId          String
+  postId          String?    @unique
+  title           String     @db.VarChar(140)
+  description     String?    @db.VarChar(500)
+  streamKey       String     @unique
+  playbackUrl     String
+  thumbnailUrl    String?
+  status          LiveStatus @default(SCHEDULED)
+  isLive          Boolean    @default(false)
+  viewerCount     Int        @default(0)
+  peakViewerCount Int        @default(0)
+  chatEnabled     Boolean    @default(true)
+  tipEnabled      Boolean    @default(true)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  host User              @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  post Post?             @relation(fields: [postId], references: [id], onDelete: SetNull)
+  chat LiveChatMessage[]
+  tips Tip[]
+
+  @@index([isLive, startedAt])
+  @@index([hostId, createdAt])
+}
+
+model LiveChatMessage {
+  id            String   @id @default(cuid())
+  liveStreamId  String
+  userId        String
+  content       String   @db.VarChar(500)
+  tipAmount     BigInt?
+  isHighlighted Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  liveStream LiveStream @relation(fields: [liveStreamId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([liveStreamId, createdAt])
+}
+
+// ───────────────────────── Direct messages ─────────────────────────
+
+model Conversation {
+  id            String           @id @default(cuid())
+  type          ConversationType @default(DIRECT)
+  createdById   String?
+  title         String?
+  lastMessageAt DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  createdBy    User?                     @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           MessageType @default(TEXT)
+  content        String?     @db.VarChar(4000)
+  mediaId        String?
+  sharedPostId   String?
+  readAt         DateTime?
+  createdAt      DateTime    @default(now())
+  deletedAt      DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  media        MediaAsset?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+// ─────────────────────────── Monetization ───────────────────────────
+
+model Wallet {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  currency       String   @default("IDR") @db.VarChar(3)
+  balance        BigInt   @default(0)
+  pendingBalance BigInt   @default(0)
+  lifetimeEarned BigInt   @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  walletId    String
+  userId      String
+  type        TxType
+  status      TxStatus        @default(PENDING)
+  amount      BigInt
+  fee         BigInt          @default(0)
+  currency    String          @default("IDR") @db.VarChar(3)
+  provider    PaymentProvider @default(INTERNAL)
+  providerRef String?         @unique
+  externalId  String?         @unique
+  description String?
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  settledAt   DateTime?
+
+  wallet       Wallet            @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tip          Tip?
+  subscription UserSubscription?
+  payout       PayoutRequest?
+
+  @@index([userId, createdAt])
+  @@index([status, type])
+}
+
+model SubscriptionTier {
+  id          String   @id @default(cuid())
+  creatorId   String
+  name        String   @db.VarChar(60)
+  description String?  @db.VarChar(300)
+  priceAmount BigInt
+  currency    String   @default("IDR") @db.VarChar(3)
+  benefits    Json     @default("[]")
+  badgeLabel  String   @default("Member") @db.VarChar(30)
+  badgeColor  String   @default("#f59e0b") @db.VarChar(20)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator       User               @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  subscriptions UserSubscription[]
+
+  @@unique([creatorId, name])
+  @@index([creatorId])
+}
+
+model UserSubscription {
+  id                 String             @id @default(cuid())
+  subscriberId       String
+  tierId             String
+  status             SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime
+  cancelledAt        DateTime?
+  transactionId      String?            @unique
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  subscriber  User             @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  tier        SubscriptionTier @relation(fields: [tierId], references: [id], onDelete: Cascade)
+  transaction Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([subscriberId, status])
+  @@index([tierId, status])
+}
+
+model Tip {
+  id            String   @id @default(cuid())
+  senderId      String
+  receiverId    String
+  postId        String?
+  liveStreamId  String?
+  amount        BigInt
+  message       String?  @db.VarChar(140)
+  transactionId String?  @unique
+  createdAt     DateTime @default(now())
+
+  sender      User         @relation("TipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User         @relation("TipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  post        Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+  liveStream  LiveStream?  @relation(fields: [liveStreamId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([receiverId, createdAt])
+  @@index([liveStreamId, createdAt])
+}
+
+model PayoutRequest {
+  id                String       @id @default(cuid())
+  userId            String
+  amount            BigInt
+  fee               BigInt       @default(0)
+  netAmount         BigInt
+  status            PayoutStatus @default(REQUESTED)
+  bankName          String
+  bankAccountName   String
+  bankAccountNumber String
+  note              String?
+  providerRef       String?
+  transactionId     String?      @unique
+  createdAt         DateTime     @default(now())
+  processedAt       DateTime?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  actorId   String?
+  type      NotificationType
+  postId    String?
+  commentId String?
+  message   String           @db.VarChar(300)
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
+}
