@@ -10,6 +10,7 @@ import { cn, formatRupiah } from '@/lib/utils';
 import { useAuth, useToast } from './providers';
 import { Avatar, Button, Input } from './ui';
 import { GiftPanel } from './gift-panel';
+import { profileHref } from '@/lib/routes';
 
 export const LiveChatPanel = ({
   liveStreamId,
@@ -102,7 +103,7 @@ export const LiveChatPanel = ({
               <Avatar src={message.user.avatarUrl} name={message.user.displayName} size="xs" />
               <div className="min-w-0">
                 <Link
-                  href={`/u/${message.user.username}`}
+                  href={profileHref(message.user.username)}
                   className={cn(
                     'text-xs font-semibold hover:underline',
                     message.isHighlighted ? 'text-amber-300' : 'text-foreground/90',

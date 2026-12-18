@@ -2,6 +2,7 @@
 
 import { createSoraiClient, type TokenStore } from '@sorai/api-client';
 import type { AuthTokens, UserDTO } from '@sorai/shared';
+import { createDemoSocket, demoFetch, isDemoMode } from './demo';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 export const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? API_URL;
@@ -37,9 +38,28 @@ export const setAuthListener = (listener: (user: UserDTO | null) => void) => {
   authListener = listener;
 };
 
+const demoMode = isDemoMode();
+
+if (demoMode && typeof window !== 'undefined' && !readTokens()) {
+  tokenStore.setTokens({
+    accessToken: 'demo-access-token',
+    refreshToken: 'demo-refresh-token',
+    expiresIn: 86_400,
+  });
+  window.localStorage.setItem('sorai.demo.user', 'rina_visual');
+}
+
 export const api = createSoraiClient({
   baseUrl: API_URL,
   wsUrl: WS_URL,
   tokenStore,
+  fetchImpl: demoMode ? demoFetch : undefined,
   onAuthChange: (user) => authListener?.(user),
 });
+
+if (demoMode) {
+  api.connectDmSocket = async () => createDemoSocket() as never;
+  api.connectLiveSocket = async () => createDemoSocket() as never;
+}
+
+export const DEMO_MODE = demoMode;

@@ -9,6 +9,7 @@ import { compactNumber, timeAgo } from '@/lib/utils';
 import { useAuth, useToast } from '@/components/providers';
 import { PageContainer, PageHeader } from '@/components/widgets';
 import { Avatar, Badge, Button, Card, Dialog, EmptyState, Input, Textarea } from '@/components/ui';
+import { liveHref } from '@/lib/routes';
 
 export default function LivePage() {
   const { user } = useAuth();
@@ -100,7 +101,7 @@ export default function LivePage() {
       ) : (
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           {streams.map((stream) => (
-            <Link key={stream.id} href={`/live/${stream.id}`}>
+            <Link key={stream.id} href={liveHref(stream.id)}>
               <Card className="group overflow-hidden transition-colors hover:border-primary/40">
                 <div className="relative aspect-video bg-secondary">
                   {stream.thumbnailUrl ? (
@@ -208,7 +209,7 @@ export default function LivePage() {
                 </div>
               </div>
             ))}
-            <Link href={`/live/${credentials.liveStream.id}`}>
+            <Link href={liveHref(credentials.liveStream.id)}>
               <Button variant="gradient" className="w-full">
                 Buka halaman siaran
               </Button>

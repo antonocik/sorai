@@ -9,6 +9,7 @@ import { useToast } from '@/components/providers';
 import { PostCard } from '@/components/post-card';
 import { PageContainer, PageHeader } from '@/components/widgets';
 import { Avatar, Button, Card, EmptyState, Input, Tabs, VerifiedBadge } from '@/components/ui';
+import { profileHref } from '@/lib/routes';
 
 export default function ExplorePage() {
   const { toast } = useToast();
@@ -152,7 +153,7 @@ export default function ExplorePage() {
                 {result.users.map((account) => (
                   <Link
                     key={account.id}
-                    href={`/u/${account.username}`}
+                    href={profileHref(account.username)}
                     className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-secondary/50"
                   >
                     <Avatar src={account.avatarUrl} name={account.displayName} size="sm" />

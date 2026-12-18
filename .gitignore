@@ -17,3 +17,5 @@ apps/mobile/android
 apps/mobile/ios
 apps/web/.next
 *.tsbuildinfo
+
+apps/web/out
