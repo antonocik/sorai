@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   BadgeCheck,
   CalendarDays,
@@ -22,8 +22,16 @@ import { PageContainer, PageHeader } from '@/components/widgets';
 import { Avatar, Badge, Button, Card, EmptyState, Tabs } from '@/components/ui';
 
 export default function ProfilePage() {
-  const params = useParams<{ username: string }>();
-  const username = params?.username ?? '';
+  return (
+    <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Memuat profil…</div>}>
+      <ProfileContent />
+    </React.Suspense>
+  );
+}
+
+function ProfileContent() {
+  const searchParams = useSearchParams();
+  const username = searchParams.get('username') ?? '';
   const router = useRouter();
   const { user: viewer } = useAuth();
   const { toast } = useToast();

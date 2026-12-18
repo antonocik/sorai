@@ -324,6 +324,30 @@ Smoke test memverifikasi: health, koneksi DB/Redis, auth, feed For You, trending
 
 ---
 
-## 14. Lisensi
+## 14. Demo Publik di GitHub Pages
+
+Demo statis: **https://antonocik.github.io/sorai/**
+
+GitHub Pages hanya menyajikan berkas statis, jadi demo berjalan dalam mode demo:
+
+- `GITHUB_PAGES=true` → `next build` dengan `output: 'export'` dan `basePath=/sorai`.
+- `NEXT_PUBLIC_DEMO_MODE=true` → lapisan HTTP diganti fixtures in-browser (feed, profil, live, DM, dompet, studio) plus HLS contoh di `apps/web/public/demo`.
+- Aksi tulis (posting, like, komentar, top up) tersimpan di memori peramban dan kembali ke data awal saat muat ulang; unggah media dinonaktifkan.
+- Deploy otomatis lewat `.github/workflows/pages.yml` pada setiap push ke `main` atau `workflow_dispatch`.
+
+Build lokal:
+
+```bash
+GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/sorai NEXT_PUBLIC_DEMO_MODE=true \
+NEXT_PUBLIC_API_URL=https://api.sorai.invalid npm run build -w @sorai/web
+# hasil: apps/web/out, sajikan pada prefiks /sorai
+```
+
+Untuk memakai API sungguhan, host `apps/api` di server publik, ganti
+`NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL` di workflow, dan set `NEXT_PUBLIC_DEMO_MODE=false`.
+
+---
+
+## 15. Lisensi
 
 Dirilis untuk keperluan demonstrasi arsitektur. Sesuaikan lisensi sebelum distribusi publik.

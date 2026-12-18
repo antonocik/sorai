@@ -24,6 +24,7 @@ import { useAuth, useToast } from './providers';
 import { Avatar, Badge, Button, Dialog, VerifiedBadge } from './ui';
 import { MediaGallery, PollCard } from './media';
 import { GiftPanel } from './gift-panel';
+import { liveHref, postHref, profileHref } from '@/lib/routes';
 
 const RichText = ({ text }: { text: string }) => (
   <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/95">
@@ -43,7 +44,7 @@ const RichText = ({ text }: { text: string }) => (
         return (
           <Link
             key={`${token.value}-${index}`}
-            href={`/u/${token.value}`}
+            href={profileHref(token.value)}
             className="font-medium text-sky-400 hover:underline"
           >
             @{token.value}
@@ -204,7 +205,7 @@ export const PostCard = ({
         {post.repostOf ? (
           <div className="mb-2 flex items-center gap-1.5 pl-12 text-xs font-medium text-muted-foreground">
             <Repeat2 className="h-3.5 w-3.5" />
-            <Link href={`/u/${post.author.username}`} className="hover:underline">
+            <Link href={profileHref(post.author.username)} className="hover:underline">
               {post.author.displayName}
             </Link>{' '}
             merepost
@@ -212,21 +213,21 @@ export const PostCard = ({
         ) : null}
 
         <div className="flex gap-3">
-          <Link href={`/u/${author.username}`} className="shrink-0">
+          <Link href={profileHref(author.username)} className="shrink-0">
             <Avatar src={author.avatarUrl} name={author.displayName} size={detail ? 'lg' : 'md'} />
           </Link>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
-                <Link href={`/u/${author.username}`} className="truncate font-bold hover:underline">
+                <Link href={profileHref(author.username)} className="truncate font-bold hover:underline">
                   {author.displayName}
                 </Link>
                 {author.isVerified ? <VerifiedBadge /> : null}
                 {author.isCreator ? <Badge tone="accent">Kreator</Badge> : null}
                 <span className="truncate text-muted-foreground">@{author.username}</span>
                 <span className="text-muted-foreground">·</span>
-                <Link href={`/p/${target.id}`} className="text-muted-foreground hover:underline">
+                <Link href={postHref(target.id)} className="text-muted-foreground hover:underline">
                   {timeAgo(target.createdAt)}
                 </Link>
               </div>
@@ -253,7 +254,7 @@ export const PostCard = ({
 
             {target.liveStream ? (
               <Link
-                href={`/live/${target.liveStream.id}`}
+                href={liveHref(target.liveStream.id)}
                 className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2"
               >
                 <span className="flex items-center gap-2 text-sm font-semibold">
@@ -268,7 +269,7 @@ export const PostCard = ({
             ) : null}
 
             {target.title ? (
-              <Link href={`/p/${target.id}`} className="mt-2 block">
+              <Link href={postHref(target.id)} className="mt-2 block">
                 <h3 className="text-lg font-bold leading-snug hover:text-primary">{target.title}</h3>
               </Link>
             ) : null}
@@ -284,7 +285,7 @@ export const PostCard = ({
                     Berlangganan {author.displayName} untuk membuka postingan ini.
                   </p>
                 </div>
-                <Link href={`/u/${author.username}`}>
+                <Link href={profileHref(author.username)}>
                   <Button size="sm" variant="gradient">
                     Langganan
                   </Button>
@@ -312,7 +313,7 @@ export const PostCard = ({
 
             {target.quoteOf ? (
               <Link
-                href={`/p/${target.quoteOf.id}`}
+                href={postHref(target.quoteOf.id)}
                 className="mt-3 block rounded-xl border border-border bg-secondary/20 p-3 transition-colors hover:bg-secondary/40"
               >
                 <div className="flex items-center gap-1.5 text-xs">
@@ -336,7 +337,7 @@ export const PostCard = ({
 
             <div className="mt-3 flex items-center justify-between gap-1">
               <Link
-                href={`/p/${target.id}`}
+                href={postHref(target.id)}
                 className="group flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sky-500/10 hover:text-sky-400"
               >
                 <MessageCircle className="h-[18px] w-[18px]" />

@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { cn, compactNumber, formatRupiah } from '@/lib/utils';
 import { useAuth, useToast } from './providers';
 import { Avatar, Badge, Button, Card, VerifiedBadge } from './ui';
+import { liveHref, profileHref } from '@/lib/routes';
 
 export const PageContainer = ({
   children,
@@ -119,11 +120,11 @@ export const SuggestedCreators = () => {
       <div className="space-y-3">
         {creators.map((creator) => (
           <div key={creator.id} className="flex items-center gap-2.5">
-            <Link href={`/u/${creator.username}`}>
+            <Link href={profileHref(creator.username)}>
               <Avatar src={creator.avatarUrl} name={creator.displayName} size="sm" />
             </Link>
             <div className="min-w-0 flex-1">
-              <Link href={`/u/${creator.username}`} className="flex items-center gap-1">
+              <Link href={profileHref(creator.username)} className="flex items-center gap-1">
                 <span className="truncate text-sm font-semibold">{creator.displayName}</span>
                 {creator.isVerified ? <VerifiedBadge className="h-3.5 w-3.5" /> : null}
               </Link>
@@ -185,7 +186,7 @@ export const LiveNowCard = () => {
         {streams.map((stream) => (
           <Link
             key={stream.id}
-            href={`/live/${stream.id}`}
+            href={liveHref(stream.id)}
             className="flex items-center gap-3 p-3 hover:bg-secondary/40"
           >
             <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary">

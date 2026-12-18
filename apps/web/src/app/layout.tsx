@@ -36,6 +36,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ? (
+          <div className="border-b border-orange-500/25 bg-orange-500/10 px-4 py-1.5 text-center text-[11px] text-orange-200">
+            Mode demo statis · data contoh, perubahan hanya tersimpan di peramban ·{' '}
+            <a className="underline" href="https://github.com/antonocik/sorai">
+              kode sumber
+            </a>
+          </div>
+        ) : null}
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>

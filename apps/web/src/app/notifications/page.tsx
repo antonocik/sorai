@@ -19,6 +19,7 @@ import { timeAgo } from '@/lib/utils';
 import { useAuth, useToast } from '@/components/providers';
 import { PageContainer, PageHeader } from '@/components/widgets';
 import { Avatar, Button, EmptyState } from '@/components/ui';
+import { postHref, profileHref } from '@/lib/routes';
 
 const iconFor = (type: NotificationDTO['type']) => {
   switch (type) {
@@ -120,9 +121,9 @@ export default function NotificationsPage() {
         <div className="divide-y divide-border/60">
           {items.map((item) => {
             const href = item.postId
-              ? `/p/${item.postId}`
+              ? postHref(item.postId)
               : item.actor
-                ? `/u/${item.actor.username}`
+                ? profileHref(item.actor.username)
                 : '/';
             return (
               <Link

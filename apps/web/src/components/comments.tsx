@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { cn, compactNumber, timeAgo } from '@/lib/utils';
 import { useAuth, useToast } from './providers';
 import { Avatar, Button, EmptyState, Textarea, VerifiedBadge } from './ui';
+import { profileHref } from '@/lib/routes';
 
 const CommentRow = ({
   comment,
@@ -19,12 +20,12 @@ const CommentRow = ({
   onReply: (comment: CommentDTO) => void;
 }) => (
   <div className="flex gap-3 py-3">
-    <Link href={`/u/${comment.author.username}`} className="shrink-0">
+    <Link href={profileHref(comment.author.username)} className="shrink-0">
       <Avatar src={comment.author.avatarUrl} name={comment.author.displayName} size="sm" />
     </Link>
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 text-sm">
-        <Link href={`/u/${comment.author.username}`} className="font-semibold hover:underline">
+        <Link href={profileHref(comment.author.username)} className="font-semibold hover:underline">
           {comment.author.displayName}
         </Link>
         {comment.author.isVerified ? <VerifiedBadge className="h-3.5 w-3.5" /> : null}
@@ -53,7 +54,7 @@ const CommentRow = ({
               <Avatar src={reply.author.avatarUrl} name={reply.author.displayName} size="xs" />
               <div className="min-w-0">
                 <p className="text-xs">
-                  <Link href={`/u/${reply.author.username}`} className="font-semibold hover:underline">
+                  <Link href={profileHref(reply.author.username)} className="font-semibold hover:underline">
                     {reply.author.displayName}
                   </Link>{' '}
                   <span className="text-muted-foreground">@{reply.author.username}</span>

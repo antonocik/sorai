@@ -20,6 +20,7 @@ import {
 import { useAuth } from './providers';
 import { Avatar, Button } from './ui';
 import { cn } from '@/lib/utils';
+import { profileHref } from '@/lib/routes';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Beranda', icon: Home },
@@ -85,7 +86,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           <div className="h-14 animate-pulse rounded-xl bg-secondary/60" />
         ) : user ? (
           <div className="rounded-2xl border border-border bg-card/70 p-3">
-            <Link href={`/u/${user.username}`} className="flex items-center gap-3">
+            <Link href={profileHref(user.username)} className="flex items-center gap-3">
               <Avatar src={user.avatarUrl} name={user.displayName} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{user.displayName}</p>
@@ -94,7 +95,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             </Link>
             <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2">
               <Link
-                href={`/u/${user.username}`}
+                href={profileHref(user.username)}
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
                 Lihat profil
@@ -133,7 +134,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <Search className="h-5 w-5" />
               </Button>
             </Link>
-            <Link href={user ? `/u/${user.username}` : '/login'} aria-label="Profil">
+            <Link href={user ? profileHref(user.username) : '/login'} aria-label="Profil">
               <Button variant="ghost" size="icon">
                 {user ? (
                   <Avatar src={user.avatarUrl} name={user.displayName} size="xs" />

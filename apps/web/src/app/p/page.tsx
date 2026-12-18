@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import type { PostDTO } from '@sorai/shared';
 import { api } from '@/lib/api';
@@ -13,8 +13,16 @@ import { PageContainer, PageHeader, TrendsCard } from '@/components/widgets';
 import { EmptyState } from '@/components/ui';
 
 export default function PostDetailPage() {
-  const params = useParams<{ id: string }>();
-  const postId = params?.id;
+  return (
+    <React.Suspense fallback={<PostSkeleton />}>
+      <PostDetailContent />
+    </React.Suspense>
+  );
+}
+
+function PostDetailContent() {
+  const searchParams = useSearchParams();
+  const postId = searchParams.get('id') ?? undefined;
   const { toast } = useToast();
   const [post, setPost] = React.useState<PostDTO | null>(null);
   const [loading, setLoading] = React.useState(true);

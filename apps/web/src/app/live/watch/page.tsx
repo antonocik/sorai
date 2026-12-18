@@ -2,21 +2,31 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Copy, Loader2, Radio, RadioIcon, Users } from 'lucide-react';
 import type { LiveStreamDTO } from '@sorai/shared';
 import type { LiveSocket } from '@sorai/api-client';
 import { api } from '@/lib/api';
+import { liveHref } from '@/lib/routes';
 import { compactNumber } from '@/lib/utils';
 import { useAuth, useToast } from '@/components/providers';
 import { HlsVideo } from '@/components/media';
 import { LiveChatPanel } from '@/components/live-chat';
 import { PageHeader } from '@/components/widgets';
 import { Avatar, Badge, Button, Card, VerifiedBadge } from '@/components/ui';
+import { profileHref } from '@/lib/routes';
 
 export default function LiveWatchPage() {
-  const params = useParams<{ id: string }>();
-  const id = params?.id;
+  return (
+    <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Memuat siaran…</div>}>
+      <LiveWatchContent />
+    </React.Suspense>
+  );
+}
+
+function LiveWatchContent() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get('id') ?? undefined;
   const { user } = useAuth();
   const { toast } = useToast();
   const [stream, setStream] = React.useState<LiveStreamDTO | null>(null);
@@ -181,7 +191,7 @@ export default function LiveWatchPage() {
           </div>
 
           <div className="flex items-center gap-3 border-b border-border p-4">
-            <Link href={`/u/${stream.host.username}`}>
+            <Link href={profileHref(stream.host.username)}>
               <Avatar
                 src={stream.host.avatarUrl}
                 name={stream.host.displayName}
@@ -191,7 +201,7 @@ export default function LiveWatchPage() {
             </Link>
             <div className="min-w-0 flex-1">
               <Link
-                href={`/u/${stream.host.username}`}
+                href={profileHref(stream.host.username)}
                 className="flex items-center gap-1 text-sm font-bold"
               >
                 {stream.host.displayName}
@@ -205,7 +215,7 @@ export default function LiveWatchPage() {
               variant="outline"
               size="sm"
               onClick={() => {
-                const value = `${window.location.origin}/live/${stream.id}`;
+                const value = `${window.location.origin}${liveHref(stream.id)}`;
                 void copy(value, 'Tautan siaran');
               }}
             >

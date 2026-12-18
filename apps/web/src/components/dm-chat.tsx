@@ -9,13 +9,14 @@ import { api } from '@/lib/api';
 import { cn, timeAgo } from '@/lib/utils';
 import { useAuth, useToast } from './providers';
 import { Avatar, Button, Input, VerifiedBadge } from './ui';
+import { postHref, profileHref } from '@/lib/routes';
 
 const MessageBubble = ({ message, own }: { message: MessageDTO; own: boolean }) => (
   <div className={cn('flex gap-2', own ? 'justify-end' : 'justify-start')}>
     <div className={cn('max-w-[78%] space-y-1', own && 'items-end text-right')}>
       {message.sharedPost ? (
         <Link
-          href={`/p/${message.sharedPost.id}`}
+          href={postHref(message.sharedPost.id)}
           className="block rounded-2xl border border-border bg-secondary/40 p-3 text-left hover:bg-secondary/60"
         >
           <p className="text-[11px] font-semibold text-primary">Postingan dibagikan</p>
@@ -186,7 +187,7 @@ export const DmChat = ({
             <ArrowLeft className="h-4 w-4" />
           </Button>
         ) : null}
-        <Link href={`/u/${peer?.username}`} className="flex min-w-0 items-center gap-2.5">
+        <Link href={profileHref(peer?.username)} className="flex min-w-0 items-center gap-2.5">
           <Avatar src={peer?.avatarUrl ?? null} name={peer?.displayName ?? 'Pengguna'} size="sm" />
           <span className="min-w-0">
             <span className="flex items-center gap-1 truncate text-sm font-bold">
